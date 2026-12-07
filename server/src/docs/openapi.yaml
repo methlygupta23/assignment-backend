@@ -1,0 +1,515 @@
+openapi: 3.0.3
+info:
+  title: Lexicon Text Analyzer API
+  version: 1.0.0
+  description: >
+    REST API for Lexicon: submit exactly 10 texts (150–250 words each) and
+    receive one AI-generated combined analysis strictly capped at 100 words,
+    with user authentication and paginated submission history.
+servers:
+  - url: /
+    description: Current server
+tags:
+  - name: Health
+    description: Service and database health checks
+  - name: Auth
+    description: Email/password registration, login, logout, and session lookup
+  - name: Analyses
+    description: Submit 10 texts for AI analysis and inspect past submissions
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      required: [id, name, email, createdAt]
+      properties:
+        id:
+          type: string
+          example: 675f1a2b3c4d5e6f7a8b9c0d
+        name:
+          type: string
+          example: Ada Lovelace
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-06T12:00:00.000Z'
+    SignupRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Ada Lovelace
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: Minimum 8 characters with at least one letter and one number
+          example: Analytical123
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        password:
+          type: string
+          example: Analytical123
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature
+        user:
+          $ref: '#/components/schemas/User'
+    SubmittedTextItem:
+      type: object
+      required: [position, content, wordCount]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 1
+        content:
+          type: string
+        wordCount:
+          type: integer
+          minimum: 150
+          maximum: 250
+          example: 175
+    AnalysisCreateRequest:
+      type: object
+      required: [texts]
+      properties:
+        texts:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+          example:
+            - >-
+              Urban transit systems succeed when planners treat reliability as the foundation of public trust. Commuters tolerate modest walking distances and simple transfers far more readily than unpredictable headways or sudden cancellations. Across older metropolitan networks, steady incremental upgrades to signaling, platform accessibility, and bus priority lanes consistently outperform flashy megaprojects that drain maintenance budgets. Riders notice clean stations, accurate arrival boards, and clear wayfinding maps long before they notice architectural flourishes. When municipalities dedicate operating funds to frequent off-peak service, transit becomes viable for errands, caregiving, and evening work rather than only rush-hour office commutes. Over time, dependable buses and trains reshape neighborhood economics by reducing household car dependency, calming street traffic, and supporting small ground-floor shops near stops. Cities that measure transit performance by doors-to-destination travel time and schedule adherence build coalitions of daily riders who defend public investment across political cycles. Maintenance may rarely make ribbon-cutting headlines, yet quiet operational discipline turns shared mobility into civic infrastructure everyone can rely on every single day without hesitation.
+            - >-
+              Coral reefs occupy less than one percent of the ocean floor, yet they shelter roughly a quarter of all marine species and buffer coastlines against storm surge. Warm water anomalies trigger bleaching when stressed corals expel the symbiotic algae that supply both color and energy. While global emissions reductions remain indispensable for long-term survival, coastal scientists also document meaningful gains from local conservation measures. Protecting herbivorous fish populations prevents macroalgae from smothering recovering reefs, while curbing agricultural runoff keeps nearshore water clear enough for sunlight to reach growing colonies. Marine protected areas designed in partnership with local fishing communities consistently achieve stronger compliance than distant decrees imposed without consultation. Restoring mangrove belts and seagrass meadows alongside reefs filters sediment and creates vital nursery habitats for juvenile fish. Every square meter of preserved reef represents intricate ecological cooperation built over centuries. When coastal governance links scientific monitoring with livelihoods, communities become active stewards of ocean resilience rather than passive observers of decline, preserving biodiversity and food security for future generations along vulnerable tropical shorelines.
+            - >-
+              Reliable software systems rarely emerge from heroics during late-night outages; they grow from mundane habits practiced daily by calm engineering teams. Structured logging, clear service-level objectives, and automated rollback paths shorten recovery time far more effectively than sprawling postmortem documents written weeks after an incident. Teams that invest in realistic staging environments and chaos exercises uncover brittle assumptions about timeouts, retries, and database connection pools before customers encounter them. Equally important is blameless inquiry after failures, which encourages engineers to surface subtle warning signs early rather than hiding near-misses. Good observability does not mean hoarding every possible metric; it means choosing a concise set of latency, saturation, and error signals that directly reflect user experience. Documentation kept alongside deployment scripts prevents tribal knowledge from evaporating when team members rotate. Over months of disciplined iteration, thoughtful alerting reduces pager fatigue, restores uninterrupted focus for feature development, and builds durable confidence across product, support, and infrastructure teams working together toward dependable software delivery.
+            - >-
+              Independent bookshops survive intense digital competition by cultivating physical spaces where serendipity still thrives. Unlike algorithmic recommendation feeds that optimize for familiar purchases, a seasoned bookseller arranges tables around unexpected conversations between history, poetry, translated fiction, and small-press essays. Handwritten shelf cards offer concise human context that sparks curiosity without overwhelming browsers. Evening readings, local zine launches, and neighborhood book clubs transform retail square footage into an informal civic salon where readers meet authors and neighbors face to face. Careful inventory curation matters deeply because limited shelf space forces every title to earn its place through craft, originality, or lasting utility. Many successful shops pair print curation with transparent special-order workflows and thoughtful newsletters written in an unmistakable human voice. Far from clinging to nostalgia, independent bookstores adapt continuously by partnering with schools, hosting literary festivals, and supporting regional writers. Their endurance demonstrates that readers still value unhurried discovery, tactile paper, and trusted human judgment over frictionless convenience alone in an increasingly crowded cultural marketplace.
+            - >-
+              Rural microgrids powered by solar arrays and battery storage are transforming energy reliability for communities long neglected by centralized transmission lines. In mountainous valleys and island settlements, severe storms frequently sever distant feeder cables, leaving clinics, water pumps, and cold storage facilities dark for days. Local microgrids solve this vulnerability by balancing generation and demand close to where electricity is actually consumed. Modern inverters coordinate voltage and frequency automatically, allowing households to share surplus daytime power while reserving battery capacity for critical overnight loads. Crucially, technical hardware succeeds only when paired with local technician training and transparent cooperative billing models. Communities that manage maintenance funds locally keep equipment operational years longer than projects abandoned after initial installation grants expire. Clean, predictable electricity also unlocks local value creation, enabling farmers to mill grain, refrigerate produce, and power workshops without expensive diesel deliveries. Rather than replacing national grids entirely, modular microgrids weave resilience into the edges of energy infrastructure, proving that decentralized engineering can deliver both climate mitigation and everyday economic dignity.
+            - >-
+              Culinary fermentation bridges preservation science and patient kitchen craft across nearly every food culture on earth. Long before mechanical refrigeration existed, cooks discovered that salt, temperature, and time could guide wild microbes to transform perishable harvests into deeply savory staples. Cabbage becomes crisp sauerkraut, soybeans mature into complex miso, and simple flour and water awaken into fragrant sourdough loaves. Working with living cultures teaches attentive observation because ambient humidity, grain variety, and mineral content subtly shift every batch. Unlike industrial processing that standardizes flavor by eliminating microbial diversity, traditional fermentation rewards curiosity and regional ingredients. Home cooks and small bakeries increasingly revive heirloom grains and open-pollinated vegetables whose subtle sweetness shines through slow fermentation. Careful sanitation and accurate salinity measurements remain essential, proving that culinary intuition and empirical precision reinforce rather than oppose each other. Sharing starter cultures across neighbors and restaurant kitchens preserves living culinary heritage, reminding cooks that delicious, nourishing food often depends on collaborating patiently with invisible biological rhythms rather than rushing nature.
+            - >-
+              Distributed teams thrive when they design their workdays around deliberate asynchronous writing instead of endless status meetings. Constant chat notifications fragment attention into shallow intervals that leave complex technical and creative problems half-solved. When organizations treat clear written memos as the default unit of communication, contributors across time zones gain uninterrupted blocks for deep analytical work. Well-structured proposals state context, trade-offs, and concrete recommendations upfront, sparing colleagues from reconstructing decisions buried across scattered message threads. Synchronous video calls remain valuable for nuanced brainstorming, conflict resolution, and personal rapport, yet reserving live meetings for moments that genuinely benefit from real-time dialogue makes every conversation sharper. Managers reinforce healthy remote norms by respecting quiet hours, modeling concise documentation, and evaluating output quality rather than green presence indicators. Over time, asynchronous discipline reduces burnout, widens hiring access beyond expensive coastal hubs, and creates an enduring institutional memory that helps new teammates onboard smoothly without constantly interrupting experienced colleagues for basic historical context.
+            - >-
+              Designing a great concert hall requires balancing mathematical precision with an intuitive respect for how human ears perceive warmth and clarity. Sound waves behave quite differently in an empty room full of bare concrete than in a timber-lined hall filled with an attentive audience. Acousticians shape ceiling canopies, side-wall diffusion panels, and orchestra risers so early reflections arrive within milliseconds of direct sound, enveloping listeners in rich resonance without muddying rapid musical passages. Heavy upholstered seats are engineered to absorb roughly as much acoustic energy when empty as a seated patron absorbs during a performance, allowing musicians to rehearse in realistic acoustic conditions. Isolating the main auditorium from nearby subway vibrations and mechanical air handlers demands double-wall structural joints and whisper-quiet ventilation ducts. Every material choice, from plaster density to oak paneling thickness, leaves an audible signature on strings, brass, and voice. When architecture and acoustics harmonize seamlessly, listeners forget the physics behind the walls and experience live music with effortless intimacy and spatial presence.
+            - >-
+              Botanical gardens serve quietly as living arks where horticulture, public education, and conservation genetics intersect. Behind manicured display beds and glass conservatories, curators maintain meticulous accession records tracking where every seed, cutting, and rare specimen originated in the wild. Seed banks freeze-dry and store thousands of threatened native plant populations at subzero temperatures, creating an insurance policy against wildfires, invasive pests, and rapid habitat loss. Yet preservation inside vaults works best alongside living collections that teach visitors why plant diversity sustains pollinators, soil stability, and clean watersheds. Field botanists collaborate with indigenous land stewards and regional parks to propagate endangered orchids, dryland shrubs, and heritage fruit trees for eventual reintroduction into restored ecosystems. Open plant databases allow researchers worldwide to study germination protocols and climate tolerance across botanical institutions without duplicating costly trials. Far beyond ornamental leisure parks, modern botanical gardens act as vital scientific bridges linking careful taxonomic record-keeping with practical ecological restoration on a rapidly changing planet.
+            - >-
+              Public libraries remain among the few indoor civic spaces where every resident is welcomed without expectation of spending money. While lending books and digital media anchors their mission, neighborhood branches also provide quiet study tables, reliable broadband access, job-search assistance, and community meeting rooms under a single roof. Librarians curate trustworthy information in an era saturated with fragmented search results and paywalled archives, helping students, small business owners, and older adults navigate complex digital tools with patience and privacy. During extreme heat waves or winter storms, libraries routinely double as safe cooling and warming centers staffed by trained public servants who know regular patrons by name. Early childhood story hours foster literacy habits long before kindergarten begins, while local history collections preserve neighborhood photographs, oral histories, and municipal newspapers that commercial platforms ignore. Sustained municipal funding protects this social infrastructure from quiet erosion. When cities invest in accessible branches and fair staff compensation, libraries multiply civic trust, lifelong learning, and everyday human connection across generations.
+    Analysis:
+      type: object
+      required: [id, analysis, wordCount, model, cached, createdAt, texts]
+      properties:
+        id:
+          type: string
+          example: 675f2b3c4d5e6f7a8b9c0d1e
+        analysis:
+          type: string
+          example: Across all ten passages, a unifying theme of patient stewardship, operational discipline, and community resilience emerges over short-term spectacle. The tone is calm, analytical, and constructive, highlighting how durable craft and transparent standards sustain complex systems. Key takeaways emphasize maintenance, local accountability, deep focus, and shared public infrastructure as reliable engines of long-term quality.
+        wordCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 56
+        model:
+          type: string
+          example: gemini-3.5-flash-lite
+        cached:
+          type: boolean
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-06T12:05:00.000Z'
+        texts:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/SubmittedTextItem'
+    AnalysisSummary:
+      type: object
+      required: [id, analysis, wordCount, model, textCount, createdAt]
+      properties:
+        id:
+          type: string
+          example: 675f2b3c4d5e6f7a8b9c0d1e
+        analysis:
+          type: string
+        wordCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 56
+        model:
+          type: string
+          example: gemini-3.5-flash-lite
+        textCount:
+          type: integer
+          example: 10
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-06T12:05:00.000Z'
+    Pagination:
+      type: object
+      required: [items, page, limit, total, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisSummary'
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 1
+        totalPages:
+          type: integer
+          example: 1
+    ErrorDetail:
+      type: object
+      required: [message]
+      properties:
+        path:
+          type: string
+          example: texts.3
+        index:
+          type: integer
+          example: 3
+        message:
+          type: string
+          example: Text 4 has 120 words; expected 150–250
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Request validation failed
+            details:
+              type: array
+              items:
+                $ref: '#/components/schemas/ErrorDetail'
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Check API and MongoDB health
+      responses:
+        '200':
+          description: Service and database are healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  db:
+                    type: string
+                    example: up
+        '503':
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db]
+                properties:
+                  status:
+                    type: string
+                    example: degraded
+                  db:
+                    type: string
+                    example: down
+  /api/auth/signup:
+    post:
+      tags: [Auth]
+      summary: Register a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: User created and JWT issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated and JWT issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Invalid email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out current session (client discards stateless JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Logged out
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Fetch current authenticated user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/analyses:
+    post:
+      tags: [Analyses]
+      summary: Submit 10 texts for a combined <=100-word AI analysis
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisCreateRequest'
+      responses:
+        '201':
+          description: Analysis generated and persisted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '200':
+          description: Identical submission previously analyzed; cached result returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '400':
+          description: Validation error (count != 10 or word count outside 150–250)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Hourly analysis rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: Upstream AI provider failed or blocked content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: AI provider quota or rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: AI provider request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      tags: [Analyses]
+      summary: List paginated past analyses for the authenticated user
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Paginated list of analysis summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pagination'
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/analyses/{id}:
+    get:
+      tags: [Analyses]
+      summary: Fetch one past analysis and its 10 submitted texts
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9a-fA-F]{24}$'
+          example: 675f2b3c4d5e6f7a8b9c0d1e
+      responses:
+        '200':
+          description: Analysis detail with all 10 texts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '400':
+          description: Invalid ObjectId format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Analysis not found or not owned by user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
